@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554"><title>MIND GRAPH</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--bg:#f4f7fb;--card:#fff;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 980px)/2))}header h1{margin:0;font-size:24px;letter-spacing:.08em}header p{margin:6px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:980px;margin:22px auto;padding:0 16px 50px;display:grid;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 12px #0f172a08}
+h2{font-size:18px;margin:0 0 14px}.sub{font-size:12px;color:var(--muted);margin-top:-8px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.metric{display:grid;gap:7px}.metric label{font-weight:600;font-size:14px}.metric output{color:var(--blue);font-weight:700}.metric input{width:100%;accent-color:var(--blue)}
+label.small{font-size:13px;color:#334155;font-weight:600;display:grid;gap:6px}input[type=datetime-local],input[type=number],textarea,select{width:100%;padding:10px 11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}textarea{min-height:68px;resize:vertical}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}button,.filebtn{border:0;border-radius:10px;padding:10px 15px;font:600 14px inherit;cursor:pointer;background:var(--blue);color:white}button.secondary,.filebtn.secondary{background:#e8eef8;color:#1e3a8a}button.danger{background:#fee2e2;color:#991b1b}button:disabled{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{background:#e8eef8;color:#334155}.tabs button.active{background:var(--navy);color:white}
+.chartwrap{width:100%;overflow:hidden}.chartwrap svg{width:100%;height:auto;display:block}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#475569;margin-top:6px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f8fafc;border-radius:12px;padding:12px}.stat strong{font-size:22px;display:block}.stat span{font-size:12px;color:var(--muted)}
+.record{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.record:first-child{border-top:0}.record strong{font-size:14px}.record p{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.6}.record .buttons{display:flex;gap:6px;flex-shrink:0}.record button{padding:7px 10px;font-size:12px}
+.note{font-size:12px;color:var(--muted);line-height:1.7}.empty{color:var(--muted);font-size:13px;padding:16px 0}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.card{padding:15px}.record{display:block}.record .buttons{margin-top:8px}.record .buttons button{flex:1}}
+</style>
+</head>
+<body>
+<header><h1>MIND GRAPH</h1><p>好きな時間に、何度でも。自分の変化を記録する。</p></header>
+<main>
+<section class="card">
+<h2 id="formTitle">記録を追加</h2>
+<p class="sub">記録したい日時を選べます。初期値は現在時刻です。</p>
+<label class="small">記録日時<input id="recordedAt" type="datetime-local"></label>
+<div class="grid" id="metrics"></div>
+<div class="grid" style="margin-top:14px">
+<label class="small">睡眠時間（時間）<input id="sleepHours" type="number" min="0" max="24" step=".5" placeholder="例：7.5"></label>
+<label class="small">メモ（任意）<textarea id="note" placeholder="そのときの出来事や気づき"></textarea></label>
+</div>
+<div class="actions"><button id="saveBtn">記録を保存</button><button class="secondary" id="cancelEdit" hidden>編集をやめる</button></div>
+<p class="note">数値は0〜10で入力します。これは日々の自己記録用で、医療的な診断を行うものではありません。</p>
+</section>
+<section class="card">
+<h2>変化グラフ</h2><div class="tabs"><button data-days="7" class="active">7日</button><button data-days="30">30日</button><button data-days="90">90日</button></div>
+<div class="chartwrap" id="chart"></div><div class="legend"><span><i class="dot" style="background:#2563eb"></i>やる気</span><span><i class="dot" style="background:#e11d48"></i>落ち込み</span></div>
+<div class="stats" id="stats" style="margin-top:14px"></div>
+</section>
+<section class="card">
+<h2>記録履歴</h2><p class="sub">新しい記録から表示します。編集で日時も変更できます。</p>
+<div id="records"></div>
+</section>
+<section class="card">
+<h2>データのバックアップ</h2>
+<p class="note">記録はこのブラウザ内に保存されます。端末変更やブラウザのデータ消去に備えて、定期的にバックアップしてください。</p>
+<div class="actions"><button class="secondary" id="exportJson">JSONバックアップ</button><button class="secondary" id="exportCsv">CSVを書き出す</button><label class="filebtn secondary">JSONを読み込む<input id="importJson" type="file" accept="application/json,.json" hidden></label></div>
+</section>
+</main>
+<script>
+const DB='mindGraphHourlyDB', STORE='entries'; let db, editing=null, range=7, entries=[];
+const metricDefs=[['motivation','やる気'],['lowMood','気分の落ち込み'],['anxiety','不安'],['fatigue','疲労'],['sleepQuality','睡眠の質'],['activity','活動量']];
+const $=id=>document.getElementById(id);
+function localDateTime(d=new Date()){const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}
+function makeMetrics(){ $('metrics').innerHTML=metricDefs.map(([k,n])=>`<div class="metric"><label for="${k}">${n} <output id="${k}Out">5</output>/10</label><input id="${k}" type="range" min="0" max="10" value="5" step="1" oninput="${k}Out.value=this.value"></div>`).join('');}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+function all(){return new Promise((resolve,reject)=>{const r=tx().getAll();r.onsuccess=()=>resolve(r.result.sort((a,b)=>new Date(b.recordedAt)-new Date(a.recordedAt)));r.onerror=()=>reject(r.error)})}
+function save(entry){return new Promise((resolve,reject)=>{const r=tx('readwrite').put(entry);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function remove(id){return new Promise((resolve,reject)=>{const r=tx('readwrite').delete(id);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function resetForm(){editing=null;$('formTitle').textContent='記録を追加';$('saveBtn').textContent='記録を保存';$('cancelEdit').hidden=true;$('recordedAt').value=localDateTime();metricDefs.forEach(([k])=>{$(k).value=5;$(k+'Out').value=5});$('sleepHours').value='';$('note').value=''}
+function startEdit(e){editing=e.id;$('formTitle').textContent='記録を編集';$('saveBtn').textContent='変更を保存';$('cancelEdit').hidden=false;$('recordedAt').value=localDateTime(new Date(e.recordedAt));metricDefs.forEach(([k])=>{$(k).value=e[k]??5;$(k+'Out').value=e[k]??5});$('sleepHours').value=e.sleepHours??'';$('note').value=e.note??'';window.scrollTo({top:0,behavior:'smooth'})}
+function fmt(s){return new Date(s).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function renderChart(){const now=new Date(),start=new Date(now);start.setDate(start.getDate()-(range-1));start.setHours(0,0,0,0);const data=entries.filter(e=>new Date(e.recordedAt)>=start&&new Date(e.recordedAt)<=now).sort((a,b)=>new Date(a.recordedAt)-new Date(b.recordedAt));
+if(!data.length){$('chart').innerHTML='<div class="empty">この期間の記録はまだありません。</div>';$('stats').innerHTML='';return}
+const W=760,H=230,L=42,R=15,T=12,B=36, x=i=>L+(data.length===1?.5:i/(data.length-1))*(W-L-R), y=v=>T+(10-v)*(H-T-B)/10;
+let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="やる気と落ち込みの推移グラフ">`;
+for(let v=0;v<=10;v+=2){svg+=`<line x1="${L}" y1="${y(v)}" x2="${W-R}" y2="${y(v)}" stroke="#e2e8f0"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`}
+for(const [key,color] of [['motivation','#2563eb'],['lowMood','#e11d48']]){svg+=`<polyline fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" points="${data.map((d,i)=>`${x(i)},${y(d[key]??0)}`).join(' ')}"/>`;data.forEach((d,i)=>svg+=`<circle cx="${x(i)}" cy="${y(d[key]??0)}" r="3.5" fill="${color}"/>`)}
+const labels=[data[0],data[Math.floor((data.length-1)/2)],data[data.length-1]];labels.forEach((d,j)=>{const i=data.indexOf(d);svg+=`<text x="${x(i)}" y="${H-10}" text-anchor="${j===0?'start':j===2?'end':'middle'}" font-size="10" fill="#64748b">${new Date(d.recordedAt).toLocaleDateString('ja-JP',{month:'numeric',day:'numeric'})} ${new Date(d.recordedAt).getHours()}:00</text>`});svg+='</svg>';$('chart').innerHTML=svg;
+const avg=k=>(data.reduce((s,d)=>s+(Number(d[k])||0),0)/data.length).toFixed(1);
+$('stats').innerHTML=`<div class="stat"><strong>${data.length}</strong><span>記録回数</span></div><div class="stat"><strong>${avg('motivation')}</strong><span>やる気の平均</span></div><div class="stat"><strong>${avg('lowMood')}</strong><span>落ち込みの平均</span></div>`;
+}
+function renderRecords(){if(!entries.length){$('records').innerHTML='<div class="empty">まだ記録がありません。上のフォームから最初の記録を追加してください。</div>';return}
+$('records').innerHTML=entries.map(e=>`<div class="record"><div><strong>${fmt(e.recordedAt)}</strong><p>やる気 ${e.motivation} / 落ち込み ${e.lowMood} / 不安 ${e.anxiety} / 疲労 ${e.fatigue}<br>睡眠の質 ${e.sleepQuality} / 活動量 ${e.activity}${e.sleepHours!==''?` / 睡眠 ${e.sleepHours}時間`:''}${e.note?`<br>${escapeHtml(e.note)}`:''}</p></div><div class="buttons"><button class="secondary" data-edit="${e.id}">編集</button><button class="danger" data-delete="${e.id}">削除</button></div></div>`).join('')}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function refresh(){entries=await all();renderRecords();renderChart()}
+$('saveBtn').onclick=async()=>{const dt=$('recordedAt').value;if(!dt){alert('記録日時を入力してください');return}const e={...(editing?entries.find(x=>x.id===editing):{}),recordedAt:new Date(dt).toISOString(),sleepHours:$('sleepHours').value,note:$('note').value};metricDefs.forEach(([k])=>e[k]=Number($(k).value));await save(e);resetForm();await refresh();};
+$('cancelEdit').onclick=resetForm;
+$('records').onclick=async ev=>{const edit=ev.target.dataset.edit,del=ev.target.dataset.delete;if(edit){const e=entries.find(x=>x.id===Number(edit));if(e)startEdit(e)}if(del&&confirm('この記録を削除しますか？')){await remove(Number(del));await refresh()}};
+document.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{range=Number(b.dataset.days);document.querySelectorAll('[data-days]').forEach(x=>x.classList.toggle('active',x===b));renderChart()});
+function download(name,content,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('exportJson').onclick=()=>download('mind-graph-backup.json',JSON.stringify({app:'MIND GRAPH',version:2,entries},null,2),'application/json');
+$('exportCsv').onclick=()=>{const cols=['recordedAt',...metricDefs.map(x=>x[0]),'sleepHours','note'];const csv=[cols.join(','),...entries.map(e=>cols.map(k=>'"'+String(e[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');download('mind-graph-records.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+$('importJson').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const raw=JSON.parse(await f.text()),list=Array.isArray(raw)?raw:raw.entries;if(!Array.isArray(list))throw Error('形式が違います');if(!confirm(`${list.length}件のデータを追加で読み込みますか？`))return;for(const item of list){const e={recordedAt:item.recordedAt||item.date||new Date().toISOString(),sleepHours:item.sleepHours??'',note:item.note??''};metricDefs.forEach(([k])=>e[k]=Number(item[k]??5));await save(e)}await refresh();alert('読み込みました。')}catch(err){alert('読み込めませんでした。JSONバックアップファイルを選んでください。')}ev.target.value=''};
+(async()=>{makeMetrics();resetForm();db=await openDB();await refresh()})().catch(e=>alert('保存機能を起動できませんでした。Safari以外のブラウザでもお試しください。'));
+</script>
+</body></html>
